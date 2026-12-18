@@ -108,9 +108,10 @@
   function done() { if (gone) return; gone = true; load.className = 'gone'; setTimeout(function () { load.remove(); }, 400); }
   setTimeout(done, 12000);
   document.getElementById('app').src = 'https://script.google.com/macros/s/AKfycbyXNzBA8WD8CTYHmqThSPBDX4dcWBQEef_BJym95ZHJtEkCcd8WtewYS1eytC1gDbd6/exec' + (qs ? '?' + qs : '');
-  // Keeps a copy of the sign-in for the site, so people stay signed in when a new version goes live
+  // Keeps a copy of the sign-in for the site, so people stay signed in when a new version goes live.
+  // Every message is checked: it must come from the site's own frame on this page, never from another Google script page
   window.addEventListener('message', function (e) {
-    if (!/^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/.test(e.origin)) return;
+    if (!/^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/.test(e.origin) || e.source !== document.getElementById('app').contentWindow) return;
     var d = e.data || {};
     try {
       if (d.bsw === 'me') { if (d.me) localStorage.setItem('bsw_me_test', d.me); else localStorage.removeItem('bsw_me_test'); }
@@ -158,7 +159,7 @@
       d.querySelector('.pa-yes').onclick = function () { d.remove(); Notification.requestPermission().then(function (p) { if (p === 'default') { fail(); return; } return after(p); }).catch(fail); };
     }
     window.addEventListener('message', function (e) {
-      if (!/^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/.test(e.origin)) return;
+      if (!/^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/.test(e.origin) || e.source !== document.getElementById('app').contentWindow) return;
       var d = e.data || {}; if (d.bsw !== 'push') return;
       asker = e.source; askerOrigin = e.origin;
       if (d.act === 'status') tell({ st: 'status', ok: ok, ios: ios, home: home, perm: ok ? Notification.permission : 'none', token: localStorage.getItem(KEY) || '' });
@@ -344,7 +345,7 @@
       img.src = url;
     };
     window.addEventListener('message', function (e) {
-      if (!/^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/.test(e.origin)) return;
+      if (!/^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/.test(e.origin) || e.source !== document.getElementById('app').contentWindow) return;
       var d = e.data || {};
       if (d.bsw === 'hello' && e.source) e.source.postMessage({ bsw: 'hi', cam: true }, e.origin);
       if (d.bsw === 'camera' && e.source) open(e.source, e.origin, d.mode);
