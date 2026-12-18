@@ -151,8 +151,8 @@
     function sheet() {
       if (document.getElementById('pushAsk')) return;
       var d = document.createElement('div'); d.id = 'pushAsk';
-      d.innerHTML = '<div class="pa-card"><b>Turn on notifications?</b><p>You’ll get a ping when someone offers you a swap or replies to you.</p>' +
-        '<div class="pa-row"><button type="button" class="pa-no">Not now</button><button type="button" class="pa-yes">Turn on</button></div></div>';
+      d.innerHTML = '<div class="pa-card"><b>Get notified on your phone?</b><p>You’ll know when someone offers you a swap, answers your offer or replies to your comment.</p>' +
+        '<div class="pa-row"><button type="button" class="pa-no">Not now</button><button type="button" class="pa-yes">Turn on notifications</button></div></div>';
       document.body.appendChild(d);
       d.querySelector('.pa-no').onclick = function () { d.remove(); fail(); };
       d.querySelector('.pa-yes').onclick = function () { d.remove(); Notification.requestPermission().then(function (p) { if (p === 'default') { fail(); return; } return after(p); }).catch(fail); };
