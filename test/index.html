@@ -7,6 +7,8 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#E7E7DD">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="/test/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <!-- Test copy of the site: made-up members only, kept apart from the real sign-in -->
 <style>
   html, body { margin: 0; height: 100%; background: #E7E7DD; overflow: hidden; }
@@ -16,6 +18,16 @@
   #load.gone { opacity: 0; pointer-events: none; }
   @keyframes bob { 50% { transform: translateY(-6px) rotate(-6deg); } }
   @media (prefers-reduced-motion: reduce) { #load img { animation: none; } }
+  /* The small "Turn on notifications?" card, for phones that need the tap on this page */
+  #pushAsk { position: fixed; inset: 0; z-index: 6; display: flex; align-items: flex-end; justify-content: center; background: rgba(16, 25, 34, .45); font: 15px/1.4 Inter, -apple-system, system-ui, sans-serif; color: #101922; }
+  #pushAsk .pa-card { width: 100%; max-width: 440px; box-sizing: border-box; margin: 0 0 env(safe-area-inset-bottom); padding: 22px 20px 20px; background: #F7F7F2; border-radius: 20px 20px 0 0; }
+  @media (min-width: 601px) { #pushAsk { align-items: center; } #pushAsk .pa-card { border-radius: 20px; } }
+  #pushAsk b { display: block; font-size: 18px; margin-bottom: 6px; }
+  #pushAsk p { margin: 0 0 18px; color: #64675F; }
+  #pushAsk .pa-row { display: flex; gap: 10px; }
+  #pushAsk button { flex: 1; height: 48px; border-radius: 999px; font: 600 15px Inter, -apple-system, system-ui, sans-serif; cursor: pointer; }
+  #pushAsk .pa-no { background: transparent; border: 1.5px solid #CCCEC3; color: #101922; }
+  #pushAsk .pa-yes { background: #6E1E45; border: 0; color: #F7F7F2; }
 
   /* Camera for book covers: opened here, because the site's own frame isn't allowed to use the camera */
   @font-face { font-family: 'Inter'; font-weight: 600; src: url(/fonts/inter-latin-600-normal.woff2) format('woff2'); }
@@ -106,6 +118,57 @@
       if (d.bsw === 'get' && e.source) e.source.postMessage({ bsw: 'me', me: localStorage.getItem('bsw_me_test') }, e.origin);
     } catch (err) {}
   });
+
+  // Phone notifications: only this page can ask for permission and show them, so the site asks it with a message.
+  // Firebase (free) gives each phone a token; the site keeps it so it knows where to send.
+  (function () {
+    var KEY = 'bsw_push_test';
+    var reg = ('serviceWorker' in navigator) ? navigator.serviceWorker.register('/sw.js') : null;
+    var ok = !!reg && 'PushManager' in window && 'Notification' in window;
+    var ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var home = false; try { home = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) {}
+    var asker = null, askerOrigin = '', cfg = null;
+    function tell(d) { try { if (asker) asker.postMessage(Object.assign({ bsw: 'push' }, d), askerOrigin); } catch (e) {} }
+    function load(src) { return new Promise(function (res, rej) { var s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
+    var FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
+    function getToken() {
+      return load(FB + 'firebase-app-compat.js').then(function () { return load(FB + 'firebase-messaging-compat.js'); }).then(function () {
+        if (!firebase.apps.length) firebase.initializeApp({ apiKey: cfg.apiKey, projectId: cfg.projectId, messagingSenderId: cfg.senderId, appId: cfg.appId });
+        return reg.then(function (r) { return firebase.messaging().getToken({ vapidKey: cfg.vapid, serviceWorkerRegistration: r }); });
+      });
+    }
+    function after(p) {
+      if (p === 'granted') return getToken().then(function (t) {
+        if (!t) throw new Error('no token');
+        localStorage.setItem(KEY, t); tell({ st: 'on', token: t });
+      });
+      if (p === 'denied') { tell({ st: 'denied' }); return; }
+      sheet();
+    }
+    function fail() { tell({ st: 'err' }); }
+    function ask() { try { Notification.requestPermission().then(after).catch(sheet); } catch (e) { sheet(); } }
+    // Some phones only ask when the tap happens on this page, so it shows its own small button
+    function sheet() {
+      if (document.getElementById('pushAsk')) return;
+      var d = document.createElement('div'); d.id = 'pushAsk';
+      d.innerHTML = '<div class="pa-card"><b>Turn on notifications?</b><p>You’ll get a ping when someone offers you a swap or replies to you.</p>' +
+        '<div class="pa-row"><button type="button" class="pa-no">Not now</button><button type="button" class="pa-yes">Turn on</button></div></div>';
+      document.body.appendChild(d);
+      d.querySelector('.pa-no').onclick = function () { d.remove(); fail(); };
+      d.querySelector('.pa-yes').onclick = function () { d.remove(); Notification.requestPermission().then(function (p) { if (p === 'default') { fail(); return; } return after(p); }).catch(fail); };
+    }
+    window.addEventListener('message', function (e) {
+      if (!/^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/.test(e.origin)) return;
+      var d = e.data || {}; if (d.bsw !== 'push') return;
+      asker = e.source; askerOrigin = e.origin;
+      if (d.act === 'status') tell({ st: 'status', ok: ok, ios: ios, home: home, perm: ok ? Notification.permission : 'none', token: localStorage.getItem(KEY) || '' });
+      if (d.act === 'on' && ok && d.cfg) {
+        cfg = d.cfg;
+        if (Notification.permission === 'granted') { try { after('granted').catch(fail); } catch (er) { fail(); } }
+        else ask();
+      }
+    });
+  })();
 
   // Cover photos: the site asks for the camera here, sees a book-shaped frame, and gets back just the cover
   (function () {
