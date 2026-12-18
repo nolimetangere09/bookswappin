@@ -8,7 +8,8 @@ self.addEventListener('push', e => {
   let d = {};
   try { const j = e.data ? e.data.json() : {}; d = j.data || (j.notification) || j; } catch (er) {}
   e.waitUntil(self.registration.showNotification(d.title || 'Bookswappin’', {
-    body: d.body || '', icon: '/icon-192.png', data: { url: d.url || '/' }
+    // The book's cover when there is one (Android and computers; iPhone always shows the app icon), and a small white B for Android's top bar
+    body: d.body || '', icon: /^https:\/\//.test(d.icon || '') ? d.icon : '/icon-192.png', badge: '/badge-96.png', data: { url: d.url || '/' }
   }));
 });
 // Tapping it opens the site (or brings it to the front if it's already open)
