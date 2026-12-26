@@ -36,6 +36,7 @@
   #load { position: fixed; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #E7E7DD; color: #64675F; font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; transition: opacity .3s; }
   #load img { width: 64px; height: 64px; animation: bob 1.2s ease-in-out infinite; }
   #load.gone { opacity: 0; pointer-events: none; }
+  #load canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   @keyframes bob { 50% { transform: translateY(-6px) rotate(-6deg); } }
   @media (prefers-reduced-motion: reduce) { #load img { animation: none; } }
   /* The small "Turn on notifications?" card, for phones that need the tap on this page */
@@ -98,7 +99,36 @@
   <p>A free shelf for our WhatsApp book community in Barcelona. Add the books you’ve finished, then swap, lend or give them away. This site needs JavaScript to show the books.</p>
   <p><a href="/about/">About</a> · <a href="/faq/">FAQ</a> · <a href="/es/">En español</a></p>
 </noscript>
-<div id="load" aria-hidden="true"><img src="favicon.svg" alt="" width="64" height="64"><span>Loading the shelf…</span></div>
+<div id="load" aria-hidden="true"><canvas id="snowL"></canvas><img src="favicon.svg" alt="" width="64" height="64"><span>Loading the shelf…</span></div>
+<script>
+// Holiday snow: on until the end of 6 January 2027 (Barcelona time), then it switches itself off
+function bswSnow(cv, ms) {
+  if (Date.now() >= Date.UTC(2027, 0, 6, 23) || !cv || !cv.getContext) return false;
+  try { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return false; } catch (e) {}
+  var ctx = cv.getContext('2d'), dpr = Math.min(2, window.devicePixelRatio || 1), w = 0, h = 0, flakes = [], start = performance.now(), stop = false;
+  function size() { w = cv.clientWidth; h = cv.clientHeight; cv.width = w * dpr; cv.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  size(); window.addEventListener('resize', size);
+  var n = Math.round(Math.max(30, Math.min(110, w * h / 8000)));
+  function flake(top) { return { x: Math.random() * w, y: top ? -10 - Math.random() * h * 0.3 : Math.random() * h, r: 1.2 + Math.random() * 2.6, v: 0.35 + Math.random() * 0.9, p: Math.random() * 6.3, s: 0.4 + Math.random() * 0.8 }; }
+  for (var i = 0; i < n; i++) flakes.push(flake(false));
+  function tick(t) {
+    if (!cv.isConnected) return;
+    var age = t - start, ending = ms && age > ms;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.shadowColor = 'rgba(16,25,34,.22)'; ctx.shadowBlur = 3;
+    var alive = 0;
+    flakes.forEach(function (f) {
+      if (f.y > h + 10) { if (ending) return; Object.assign(f, flake(true)); }
+      f.y += f.v * f.s * 1.6; f.p += 0.012; f.x += Math.sin(f.p) * 0.35;
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill(); alive++;
+    });
+    if (alive) requestAnimationFrame(tick); else cv.remove();
+  }
+  requestAnimationFrame(tick);
+  return true;
+}
+bswSnow(document.getElementById('snowL'), 0);
+</script>
 <iframe id="app" title="Bookswappin’ BCN" allow="clipboard-write; web-share; camera"></iframe>
 <div id="cam" hidden role="dialog" aria-label="Take a photo of the cover">
   <video id="camVideo" playsinline muted autoplay></video>
