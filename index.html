@@ -39,6 +39,11 @@
   #load canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   @keyframes bob { 50% { transform: translateY(-6px) rotate(-6deg); } }
   @media (prefers-reduced-motion: reduce) { #load img { animation: none; } }
+  /* Holiday snow cap on the icon (only shown until 6 January) */
+  #load .lg { position: relative; width: 64px; height: 64px; animation: bob 1.2s ease-in-out infinite; }
+  #load .lg img { display: block; animation: none; }
+  #load .cap { position: absolute; inset: 0; width: 64px; height: 64px; filter: drop-shadow(0 1px 1.5px rgba(16,25,34,.3)); }
+  @media (prefers-reduced-motion: reduce) { #load .lg { animation: none; } }
   /* The small "Turn on notifications?" card, for phones that need the tap on this page */
   #pushAsk { position: fixed; inset: 0; z-index: 6; display: flex; align-items: flex-end; justify-content: center; background: rgba(16, 25, 34, .45); font: 15px/1.4 Inter, -apple-system, system-ui, sans-serif; color: #101922; }
   #pushAsk .pa-card { width: 100%; max-width: 440px; box-sizing: border-box; margin: 0 0 env(safe-area-inset-bottom); padding: 22px 20px 20px; background: #F7F7F2; border-radius: 20px 20px 0 0; }
@@ -99,7 +104,7 @@
   <p>A free shelf for our WhatsApp book community in Barcelona. Add the books you’ve finished, then swap, lend or give them away. This site needs JavaScript to show the books.</p>
   <p><a href="/about/">About</a> · <a href="/faq/">FAQ</a> · <a href="/es/">En español</a></p>
 </noscript>
-<div id="load" aria-hidden="true"><canvas id="snowL"></canvas><img src="favicon.svg" alt="" width="64" height="64"><span>Loading the shelf…</span></div>
+<div id="load" aria-hidden="true"><canvas id="snowL"></canvas><span class="lg"><img src="favicon.svg" alt="" width="64" height="64"><svg class="cap" viewBox="0 0 64 64" aria-hidden="true"><path fill="#fff" d="M7.6 9A33.5 33.5 0 0 1 56.4 9C56 12 53.5 10.5 51.5 12.5C49.5 15 47 11.5 44.5 13C42.5 14 41.5 17.5 39.8 15C38.3 12.8 35.5 14.8 33 13.4C30.5 12 28 15.2 25.5 13.4C23 11.6 20.5 14.6 18 12.8C15.5 11 12.8 13.4 10.6 11.8C9.3 10.9 8.2 10 7.6 9Z"/></svg></span><span>Loading the shelf…</span></div>
 <script>
 // Holiday snow: on until the end of 6 January 2027 (Barcelona time), then it switches itself off
 function bswSnow(cv, ms) {
@@ -128,6 +133,7 @@ function bswSnow(cv, ms) {
   return true;
 }
 bswSnow(document.getElementById('snowL'), 0);
+if (Date.now() >= Date.UTC(2027, 0, 6, 23)) { var c = document.querySelector('#load .cap'); if (c) c.remove(); }
 </script>
 <iframe id="app" title="Bookswappin’ BCN" allow="clipboard-write; web-share; camera"></iframe>
 <div id="cam" hidden role="dialog" aria-label="Take a photo of the cover">
